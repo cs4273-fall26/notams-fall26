@@ -2,6 +2,7 @@ package edu.cs4273.notams;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Scanner;
 
 import org.apache.commons.lang3.tuple.Triple;
 import org.slf4j.Logger;
@@ -17,6 +18,7 @@ import edu.cs4273.notams.prioritization.KeywordNotamPrioritizer;
 import edu.cs4273.notams.processing.NotamFilter;
 import edu.cs4273.notams.processing.NotamReportWriter;
 import edu.cs4273.notams.processing.RouteNotamFetcher;
+import edu.cs4273.notams.input.AirportCodeResolver;
 
 public class EndToEndRunner
 {
@@ -32,11 +34,15 @@ public class EndToEndRunner
 		final String departureTime = CliArgParser.parseDepartureTime( args );
 		LOGGER.info( "Departure time: {}", departureTime );
 
+		final Scanner scanner = new Scanner( System.in );
+
+		final LocationIdentifier departure =
+				AirportCodeResolver.resolve( input.getLeft(), scanner );
+
+		final LocationIdentifier destination =
+        	AirportCodeResolver.resolve( input.getMiddle(), scanner );
+
 		final NmsApiAccess apiClient = NmsConfiguration.fromEnvironment();
-		final LocationIdentifier departure = new LocationIdentifier(
-				input.getLeft() );
-		final LocationIdentifier destination = new LocationIdentifier(
-				input.getMiddle() );
 
 		final KeywordNotamPrioritizer prioritizer =
 				new KeywordNotamPrioritizer(
@@ -53,9 +59,12 @@ public class EndToEndRunner
 		// Save the report without console colors.
 		final NotamOutput fileOutput = new NotamOutput(
 				prioritizer::getPriority, false );
+
 		new NotamReportWriter( fileOutput ).save(
-				input.getLeft(), input.getMiddle(), prioritizedList );
-	}
+				departure.locationValue(),
+				destination.locationValue(),
+				prioritizedList );
+			}
 
 	
 	static List<Notam> process(
