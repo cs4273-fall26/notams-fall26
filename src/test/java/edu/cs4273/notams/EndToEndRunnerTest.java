@@ -204,6 +204,63 @@ class EndToEndRunnerTest
 		assertEquals( -97.598248, last.longitude(), 0.000001 );
 	}
 
+	@Test
+	void processRemovesIcaoCopiesOfDomesticNotams() throws NmsApiException
+	{
+		final LocationIdentifier departure = new LocationIdentifier( "KHUT" );
+		final LocationIdentifier destination = new LocationIdentifier( "KOKC" );
+
+		// Shapes copied from the FAA staging response for HUT on 2026-12-02.
+		final RawNotamResponse response = new RawNotamResponse(
+				departure, """
+                {
+                  "data": {
+                    "geojson": [
+                      {
+                        "properties": {
+                          "coreNOTAMData": {
+                            "notam": {
+                              "id": "NMS_ID_DOMESTIC",
+                              "number": "12/001",
+                              "type": "N",
+                              "classification": "DOM",
+                              "location": "HUT",
+                              "text": "NAV VOR U/S",
+                              "effectiveStart": "2026-12-02T15:00:00Z",
+                              "effectiveEnd": "2026-12-02T20:00:00Z"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "coreNOTAMData": {
+                            "notam": {
+                              "id": "NMS_ID_ICAO",
+                              "number": "A0443/26",
+                              "type": "N",
+                              "classification": "INTL",
+                              "icaoLocation": "KHUT",
+                              "location": "KHUT",
+                              "text": "HUT NAV VOR U/S",
+                              "effectiveStart": "2026-12-02T15:00:00Z",
+                              "effectiveEnd": "2026-12-02T20:00:00Z"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+                """ );
+
+		final List<Notam> result = EndToEndRunner.process( departure,
+				destination, new RecordingApiClient( List.of( response ) ) );
+
+		assertEquals( 1, result.size() );
+		assertEquals( "NMS_ID_DOMESTIC", result.get( 0 ).notamId() );
+	}
+
 	private static final class RecordingApiClient implements NmsApiAccess
 	{
 		private final List<RawNotamResponse> responses;
