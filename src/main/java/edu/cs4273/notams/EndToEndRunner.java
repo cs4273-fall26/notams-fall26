@@ -90,6 +90,7 @@ public class EndToEndRunner
 		NotamFilter.removeCancellations( uniqueNotams );
 		LOGGER.debug( "Removed {} cancellation NOTAMs",
 				beforeCancellations - uniqueNotams.size() );
+		NotamFilter.removeIcaoCopies( uniqueNotams );
 
 		final List<Notam> prioritizedList = prioritizer.prioritize( uniqueNotams );
 		LOGGER.debug( "Prioritized {} NOTAMs", prioritizedList.size() );
