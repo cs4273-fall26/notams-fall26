@@ -165,12 +165,18 @@ class EndToEndRunnerTest
 			}
 
 			@Override
+			public String fetchNotamsByCode( final String code )
+			{
+				return "{\"data\":{}}";
+			}
+
+			@Override
 			public String fetchNotamsByArea(
 					final double latitude,
 					final double longitude,
 					final double radiusNauticalMiles )
 			{
-				assertEquals( 50.0, radiusNauticalMiles, 0.000005 );
+				assertEquals( 30.0, radiusNauticalMiles, 0.000005 );
 				requestedPoints.add(
 						new AirportCoordinateLookup.Coordinates(
 								latitude, longitude ) );
@@ -226,6 +232,12 @@ class EndToEndRunnerTest
 				throws NmsApiException
 		{
 			return List.of();
+		}
+
+		@Override
+		public String fetchNotamsByCode( final String code )
+		{
+			return "{\"data\":{}}";
 		}
 
 		@Override

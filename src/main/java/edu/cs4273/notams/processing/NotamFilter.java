@@ -25,6 +25,7 @@ public final class NotamFilter
 	public static List<Notam> removeRepeatedIds( final List<Notam> notams )
 	{
 		final Set<String> seenIds = new HashSet<>();
+		final Set<String> seenNotices = new HashSet<>();
 		final List<Notam> uniqueNotams = new ArrayList<>();
 
 		for( final Notam notam : notams ) {
@@ -32,7 +33,9 @@ public final class NotamFilter
 
 			// Keep notices without IDs; remove repeated IDs from overlapping searches.
 			if( id == null || id.isBlank() || seenIds.add( id ) ) {
-				uniqueNotams.add( notam );
+				if( seenNotices.add( noticeKey( notam ) ) ) {
+					uniqueNotams.add( notam );
+				}
 			}
 		}
 
@@ -40,6 +43,30 @@ public final class NotamFilter
 				notams.size(), notams.size() - uniqueNotams.size() );
 
 		return uniqueNotams;
+	}
+
+	// The FAA can return the same notice under two IDs, sometimes with the
+	// airport code at the start of the text.
+	private static String noticeKey( final Notam notam )
+	{
+		final String location = notam.location();
+		final String ident = location.length() > 3
+				? location.substring( location.length() - 3 )
+				: location;
+		String text = notam.notamText().trim().replaceAll( "\\s+", " " );
+
+		// Some copies end with coded dates, such as 2611261306-2703151306EST.
+		text = text.replaceAll( " \\d{10,12}-(\\d{10,12}E[SD]T|PERM)$", "" );
+
+		if( text.startsWith( ident + " " ) ) {
+			text = text.substring( ident.length() + 1 );
+		}
+
+		// Some copies start with a feature word the others do not have.
+		text = text.replaceFirst( "^(IAP|ODP|NAV|OBST) ", "" );
+
+		return location + "|" + notam.startTime() + "|" + notam.endTime()
+				+ "|" + text;
 	}
 
 	public static void removeCancellations( final List<Notam> notams )

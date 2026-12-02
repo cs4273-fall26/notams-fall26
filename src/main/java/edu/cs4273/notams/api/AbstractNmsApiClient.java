@@ -53,6 +53,11 @@ public abstract class AbstractNmsApiClient
 	private String cachedAccessToken;
 	private Instant tokenExpirationTime = Instant.EPOCH;
 
+	// The FAA returns HTTP 429 when requests come too fast. Zero, which the
+	// tests use, means no waiting.
+	private long requestIntervalMillis;
+	private long lastRequestNanos;
+
 	public AbstractNmsApiClient( final String clientId,
 								 // Constructor for the abstract NMS API client
 								 final String clientSecret,
@@ -64,6 +69,8 @@ public abstract class AbstractNmsApiClient
 								Duration.ofSeconds( CONNECTION_TIMEOUT_IN_SECONDS ) )
 						.build(), Clock.systemUTC(),
 				Duration.ofSeconds( REQUEST_TIMEOUT_IN_SECONDS ) );
+		// Override with -Dnotam.requestIntervalMs
+		requestIntervalMillis = Long.getLong( "notam.requestIntervalMs", 1100 );
 	}
 
 	AbstractNmsApiClient( final String clientId,
@@ -174,26 +181,36 @@ public abstract class AbstractNmsApiClient
 	private RawNotamResponse fetchResponse( final LocationIdentifier location ) // Fetches the raw NOTAM response for a specific location
 			throws NmsApiException
 	{
-		HttpResponse<String> response = sendNotamRequest( location );
+		return new RawNotamResponse( location,
+				fetchNotamsByCode( location.locationValue() ) );
+	}
+
+	/**
+	 * Fetches raw NOTAM JSON for a code that may not be an airport, such as a
+	 * nationwide code (KFDC).
+	 */
+	public String fetchNotamsByCode( final String code ) throws NmsApiException
+	{
+		HttpResponse<String> response = sendNotamRequest( code );
 		// A 401 can indicate that the cached token is no longer valid.
 		if( response.statusCode() == 401 ) {
 			LOGGER.debug( "NOTAM request for {} got HTTP 401, retrying with a new token",
-					location.locationValue() );
+					code );
 			clearCachedToken();
-			response = sendNotamRequest( location );
+			response = sendNotamRequest( code );
 		}
 		if( !isSuccessful( response.statusCode() ) ) {
 			throw createHttpException(
-					"NOTAM request for " + location.locationValue(), response );
+					"NOTAM request for " + code, response );
 		}
-		return new RawNotamResponse( location, response.body() );
+		return response.body();
 	}
 
-	private HttpResponse<String> sendNotamRequest( final LocationIdentifier location ) // Sends the HTTP request to fetch NOTAMs for a specific location
+	private HttpResponse<String> sendNotamRequest( final String code ) // Sends the HTTP request to fetch NOTAMs for a specific location
 			throws NmsApiException
 	{
 		final String encodedLocation = URLEncoder.encode(
-				location.locationValue(), StandardCharsets.UTF_8 );
+				code, StandardCharsets.UTF_8 );
 		final URI requestUri = URI.create(
 				notamUri + "?location=" + encodedLocation );
 		final HttpRequest request = HttpRequest.newBuilder( requestUri )
@@ -296,8 +313,9 @@ public abstract class AbstractNmsApiClient
 			throws NmsApiException
 	{
 		LOGGER.debug( "{}: {} {}", action, request.method(), request.uri() );
-		final long startNanos = System.nanoTime();
 		try {
+			waitBeforeRequest();
+			final long startNanos = System.nanoTime();
 			final HttpResponse<String> response = httpClient.send( request,
 					HttpResponse.BodyHandlers.ofString() );
 			if( LOGGER.isDebugEnabled() ) {
@@ -323,6 +341,19 @@ public abstract class AbstractNmsApiClient
 			throw new NmsApiException( action + " was interrupted.",
 					exception );
 		}
+	}
+
+	// Spaces requests out to stay under the FAA rate limit.
+	private synchronized void waitBeforeRequest() throws InterruptedException
+	{
+		if( lastRequestNanos != 0 ) {
+			final long elapsedMillis =
+					( System.nanoTime() - lastRequestNanos ) / 1_000_000;
+			if( elapsedMillis < requestIntervalMillis ) {
+				Thread.sleep( requestIntervalMillis - elapsedMillis );
+			}
+		}
+		lastRequestNanos = System.nanoTime();
 	}
 
 	private NmsHttpException createHttpException( final String action,

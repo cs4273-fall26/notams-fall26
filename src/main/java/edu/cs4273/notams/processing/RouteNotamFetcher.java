@@ -25,7 +25,16 @@ public class RouteNotamFetcher
 
 	private static final double SEARCH_SPACING_NM = 10;
 	private static final double SEARCH_RADIUS_NM = Double.parseDouble(
-			System.getProperty( "notam.radiusNm", "50" ) );
+			System.getProperty( "notam.radiusNm", "30" ) );
+
+	// Nationwide notices are not found by the airport or area searches.
+	private static final List<String> NATIONWIDE_CODES = List.of(
+			"KFDC", // general nationwide notices
+			"KICZ", // international security notices
+			"GPS" ); // GPS notices
+
+	private static final String CHECKLIST_TEXT =
+			"LIST OF ALL UNITED STATES CLASS ONE NOTAMS";
 
 	private final NmsApiAccess apiClient;
 
@@ -67,6 +76,19 @@ public class RouteNotamFetcher
 				final String areaJson = apiClient.fetchNotamsByArea(
 						point.latitude(), point.longitude(), SEARCH_RADIUS_NM );
 				notams.addAll( parser.parseArea( areaJson ) );
+			}
+
+			for( final String code : NATIONWIDE_CODES ) {
+				final List<Notam> codeNotams = parser.parseArea(
+						apiClient.fetchNotamsByCode( code ) );
+				LOGGER.info( "{} NOTAM records: {}", code, codeNotams.size() );
+
+				for( final Notam notam : codeNotams ) {
+					// Skip the list of every US notice number, it is very long.
+					if( !notam.notamText().contains( CHECKLIST_TEXT ) ) {
+						notams.add( notam );
+					}
+				}
 			}
 			LOGGER.debug( "Parsed {} NOTAMs in total", notams.size() );
 		}
