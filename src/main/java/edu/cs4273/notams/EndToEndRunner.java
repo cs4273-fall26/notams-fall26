@@ -30,7 +30,7 @@ public class EndToEndRunner
 		LOGGER.info( "Destination code: {}", input.getMiddle() );
 		LOGGER.info( "Flight type: {}", input.getRight() );
 		final String departureTime = CliArgParser.parseDepartureTime( args );
-		LOGGER.info( "Departure time: {}", departureTime );
+		LOGGER.info( "Departure time (UTC): {}", departureTime );
 
 		final NmsApiAccess apiClient = NmsConfiguration.fromEnvironment();
 		final LocationIdentifier departure = new LocationIdentifier(

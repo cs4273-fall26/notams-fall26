@@ -1,6 +1,6 @@
 package edu.cs4273.notams.prioritization;
 
-import java.time.LocalTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -214,7 +214,7 @@ public class KeywordNotamPrioritizerTest
 
 		final List<Notam> result = prioritizer.prioritize(
 				new ArrayList<>( List.of( taxiway, navigation ) ),
-				LocalTime.of( 22, 30 ) );
+				Instant.parse( "2026-12-02T06:45:00Z" ) );
 
 		assertEquals( "2", result.get( 0 ).notamId() );
 		assertEquals( "1", result.get( 1 ).notamId() );
@@ -227,9 +227,9 @@ public class KeywordNotamPrioritizerTest
 				new Notam( "1", "TWY A CLSD", "KOKC", "", "" );
 
 		assertEquals( 3, prioritizer.getPriority(
-				taxiway, LocalTime.of( 12, 0 ) ) );
+				taxiway, Instant.parse( "2026-12-02T14:00:00Z" ) ) );
 		assertEquals( 2, prioritizer.getPriority(
-				taxiway, LocalTime.of( 2, 0 ) ) );
+				taxiway, Instant.parse( "2026-12-02T06:45:00Z" ) ) );
 	}
 
 	@Test
@@ -238,7 +238,35 @@ public class KeywordNotamPrioritizerTest
 		final Notam obstacle =
 				new Notam( "1", "OBST LIGHTS U/S", "KOKC", "", "" );
 
-		assertEquals( 1, prioritizer.getPriority( obstacle, "23:15" ) );
+		assertEquals( 1, prioritizer.getPriority(
+				obstacle, "2026-12-02T06:45:00Z" ) );
+	}
+
+	@Test
+	public void testDepartureTimeStringRequiresUtcSuffix()
+	{
+		final Notam obstacle =
+				new Notam( "1", "OBST LIGHTS U/S", "KOKC", "", "" );
+
+		final IllegalArgumentException thrown = assertThrows(
+				IllegalArgumentException.class,
+				() -> prioritizer.getPriority( obstacle, "23:15" ) );
+
+		assertEquals(
+				"Departure time must use ISO-8601 UTC format, "
+						+ "for example 2026-12-02T06:45:00Z",
+				thrown.getMessage() );
+	}
+
+	@Test
+	public void testNightWindowUsesUSLocalTimeZonesForUtcInstant()
+	{
+		assertTrue( KeywordNotamPrioritizer.isNightTime(
+				Instant.parse( "2026-12-02T06:45:00Z" ) ) );
+		assertFalse( KeywordNotamPrioritizer.isNightTime(
+				Instant.parse( "2026-12-02T14:00:00Z" ) ) );
+		assertTrue( KeywordNotamPrioritizer.isNightTime(
+				Instant.parse( "2026-06-02T06:45:00Z" ) ) );
 	}
 
 
