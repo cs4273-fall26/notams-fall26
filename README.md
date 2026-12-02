@@ -67,11 +67,11 @@ mvn compile exec:java \
 
 The end to end runner takes a departure and destination airport, fetches notams from the FAA API, and prints prioritized notams one per line. 
 
-In order to use prioritization based on the time of day, make sure to include the optional departure time. 
+In order to use prioritization based on the time of day, include the optional departure date and time as an ISO-8601 UTC timestamp. The night NOTAMs receive higher priority when the timestamp falls between 18:00 and 06:00 local time in any of five contiguous US timezones which are eastern, central, mountain, arizona, or pacific. This may occasionally give a nighttime NOTAM extra priority when it is still technically daytime at a airport. This will be a small in order to avoid overlooking important NOTAMs across US time zones.
 
 ```bash
 mvn exec:java -Dexec.mainClass="edu.cs4273.notams.EndToEndRunner" \
-    -Dexec.args="--departure departureAirport --destination destinationAirport --departure-time 22:30"
+    -Dexec.args="--departure departureAirport --destination destinationAirport --departure-time 2026-12-02T06:45:00Z"
 ```
 
 Set your FAA API credentials in the terminal session first(they are not persistent between sessions)
