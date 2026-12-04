@@ -88,7 +88,8 @@ public class CliArgParser
 		final Option departureTimeOption = Option.builder( "t" )
 				.longOpt( "departure-time" )
 				.hasArg()
-				.desc( "Departure time in local HH:mm format" )
+				.desc( "Departure date/time in UTC (ISO-8601, ex: "
+						+ "2026-12-02T06:45:00Z)" )
 				.get();
 		options.addOption( departureTimeOption );
 		final Option flightTypeOption = Option.builder( "f" )
