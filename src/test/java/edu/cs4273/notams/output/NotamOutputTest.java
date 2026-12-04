@@ -68,7 +68,7 @@ public class NotamOutputTest
 				new NotamOutput( prioritizer::getPriority, false );
 
 		assertEquals(
-				"!KOKC KOKC RWY 18 CLSD 2026-11-10T12:00:00Z-2026-11-10T18:00:00Z",
+				"!KOKC KOKC RWY 18 CLSD 2611101200-PERM",
 				output.formatLine( notam( "RWY 18 CLSD" ) ) );
 	}
 
@@ -79,18 +79,30 @@ public class NotamOutputTest
 				new NotamOutput().formatLine( notam( "RWY 18 CLSD" ) );
 
 		assertEquals(
-				"!KOKC KOKC RWY 18 CLSD 2026-11-10T12:00:00Z-2026-11-10T18:00:00Z",
+				"!KOKC KOKC RWY 18 CLSD 2611101200-PERM",
 				line );
 	}
 
 	@Test
-	public void testPreservesValidityTimes()
+	public void testFormatsCompactValidityTime()
 	{
 		final Notam timedNotam = new Notam( "11/001", "RWY 18/36 CLSD",
 				"OUN", "2611101200", "2611101800" );
 
 		assertEquals(
-				"!OUN OUN RWY 18/36 CLSD 2611101200-2611101800",
+				"!OUN OUN RWY 18/36 CLSD 2611101200-PERM",
+				new NotamOutput( prioritizer::getPriority, false )
+						.formatLine( timedNotam ) );
+	}
+
+	@Test
+	public void testFormatsOffsetStartTimeAsUtc()
+	{
+		final Notam timedNotam = new Notam( "11/001", "RWY 18/36 CLSD",
+				"OUN", "2026-11-10T14:00:00+02:00", "" );
+
+		assertEquals(
+				"!OUN OUN RWY 18/36 CLSD 2611101200-PERM",
 				new NotamOutput( prioritizer::getPriority, false )
 						.formatLine( timedNotam ) );
 	}

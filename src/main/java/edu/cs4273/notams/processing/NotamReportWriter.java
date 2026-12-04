@@ -33,7 +33,7 @@ public class NotamReportWriter
 					  final List<Notam> notams ) throws IOException
 	{
 		final String timestamp = LocalDateTime.now().format(
-				DateTimeFormatter.ofPattern( "yyyyMMdd-HHmmss-SSS" ) );
+				DateTimeFormatter.ofPattern( "yyyyMMddHHmmssSSS" ) );
 		final String fileName = departureCode.toLowerCase( Locale.ROOT )
 				+ "-" + destinationCode.toLowerCase( Locale.ROOT )
 				+ "-" + timestamp + ".txt";
