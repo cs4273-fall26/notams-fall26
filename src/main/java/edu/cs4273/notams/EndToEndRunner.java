@@ -61,9 +61,9 @@ public class EndToEndRunner
 		final List<Notam> uniqueNotams = NotamFilter.removeRepeatedIds( notams );
 		final int beforeCancellations = uniqueNotams.size();
 		NotamFilter.removeCancellations( uniqueNotams );
-		NotamFilter.removeIcaoCopies( uniqueNotams );
 		LOGGER.debug( "Removed {} cancellation NOTAMs",
 				beforeCancellations - uniqueNotams.size() );
+		NotamFilter.removeIcaoCopies( uniqueNotams );
 
 		final NotamPrioritizer prioritizer = new KeywordNotamPrioritizer();
 		final List<Notam> prioritizedList = prioritizer.prioritize( uniqueNotams );
