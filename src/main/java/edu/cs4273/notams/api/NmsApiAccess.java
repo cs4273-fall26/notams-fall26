@@ -16,6 +16,10 @@ public interface NmsApiAccess
 			LocationIdentifier location )
 			throws NmsApiException;
 
+	// Fetch NOTAMs for a nationwide code, such as KFDC.
+	String fetchNotamsByCode( String code )
+			throws NmsApiException;
+
 	// Fetch NOTAMs around coordinates; radius is in nautical miles.
 	String fetchNotamsByArea(
 			double latitude,
