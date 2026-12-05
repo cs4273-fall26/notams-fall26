@@ -74,6 +74,9 @@ public class NotamOutput
 	public String renderToString( final List<Notam> notams )
 	{
 		final StringBuilder sb = new StringBuilder();
+		if( notams == null || notams.isEmpty() ) {
+			return sb.toString();
+		}
 		for( Notam n : notams ) {
 			sb.append( formatLine( n ) ).append( System.lineSeparator() );
 			sb.append( System.lineSeparator() );
