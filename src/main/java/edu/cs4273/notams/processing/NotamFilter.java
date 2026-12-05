@@ -73,4 +73,35 @@ public final class NotamFilter
 	{
 		notams.removeIf( notam -> notam.isCancellation() );
 	}
+
+	// The FAA also sends each domestic and FDC NOTAM in ICAO format under
+	// its own NMS ID. Drop that copy when its domestic twin is present.
+	public static void removeIcaoCopies( final List<Notam> notams )
+	{
+		final Set<String> domesticKeys = new HashSet<>();
+
+		for( final Notam notam : notams ) {
+			if( "DOM".equals( notam.classification() )
+					|| "FDC".equals( notam.classification() ) ) {
+				domesticKeys.add( twinKey( notam ) );
+			}
+		}
+
+		final int before = notams.size();
+		notams.removeIf( notam -> "INTL".equals( notam.classification() )
+				&& domesticKeys.contains( twinKey( notam ) ) );
+
+		LOGGER.debug( "Removed {} ICAO copies of domestic NOTAMs",
+				before - notams.size() );
+	}
+
+	// Domestic records may use "HUT" where the copy uses "KHUT".
+	private static String twinKey( final Notam notam )
+	{
+		String location = notam.location();
+		if( location.length() == 4 && location.startsWith( "K" ) ) {
+			location = location.substring( 1 );
+		}
+		return location + "|" + notam.startTime() + "|" + notam.endTime();
+	}
 }
