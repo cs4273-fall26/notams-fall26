@@ -1,6 +1,8 @@
 package edu.cs4273.notams.prioritization;
 
+import java.time.Instant;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
@@ -40,60 +42,75 @@ public class KeywordNotamPrioritizer implements NotamPrioritizer
 	private static final int NO_KEYWORD = -1;
 	private static final LocalTime NIGHT_START = LocalTime.of( 18, 0 );
 	private static final LocalTime NIGHT_END = LocalTime.of( 6, 0 );
+	private static final List<ZoneId> CONTIGUOUS_US_ZONES = List.of(
+			ZoneId.of( "America/New_York" ), // Eastern
+			ZoneId.of( "America/Chicago" ), // Central
+			ZoneId.of( "America/Denver" ), // Mountain
+			ZoneId.of( "America/Phoenix" ), // Arizona (no DST)
+			ZoneId.of( "America/Los_Angeles" ) ); // Pacific
 
 	private final FlightType flightType;
-	private final LocalTime departureTime;
+	private final Instant departureTimeUtc;
 
 	public KeywordNotamPrioritizer()
 	{
-		this( FlightType.IFR, (LocalTime) null );
+		this( FlightType.IFR, (Instant) null );
 	}
 
 	public KeywordNotamPrioritizer( final FlightType flightType )
 	{
-		this( flightType, (LocalTime) null );
+		this( flightType, (Instant) null );
 	}
 
-	public KeywordNotamPrioritizer( final LocalTime departureTime )
+	public KeywordNotamPrioritizer( final Instant departureTimeUtc )
 	{
-		this( FlightType.IFR, departureTime );
+		this( FlightType.IFR, departureTimeUtc );
 	}
 
-	public KeywordNotamPrioritizer( final String departureTime )
+	public KeywordNotamPrioritizer( final String departureTimeUtc )
 	{
-		this( FlightType.IFR, parseDepartureTime( departureTime ) );
+		this( FlightType.IFR, parseDepartureTimeUtc( departureTimeUtc ) );
 	}
 
 	public KeywordNotamPrioritizer( final FlightType flightType,
-									final String departureTime )
+									final String departureTimeUtc )
 	{
-		this( flightType, parseDepartureTime( departureTime ) );
+		this( flightType, parseDepartureTimeUtc( departureTimeUtc ) );
 	}
 
 	public KeywordNotamPrioritizer( final FlightType flightType,
-									final LocalTime departureTime )
+									final Instant departureTimeUtc )
 	{
 		this.flightType = Objects.requireNonNull( flightType,
 				"flightType must not be null" );
-		this.departureTime = departureTime;
+		this.departureTimeUtc = departureTimeUtc;
 	}
 
-	private static LocalTime parseDepartureTime( final String departureTime )
+	private static Instant parseDepartureTimeUtc(
+			final String departureTimeUtc )
 	{
-		if( departureTime == null || departureTime.isBlank() ) {
+		if( departureTimeUtc == null || departureTimeUtc.isBlank() ) {
 			return null;
 		}
 		try {
-			return LocalTime.parse( departureTime.trim() );
+			final String utcDateTime = departureTimeUtc.trim();
+			if( !utcDateTime.endsWith( "Z" ) ) {
+				throw new DateTimeParseException(
+						"Expected a UTC date and time ending in Z",
+						utcDateTime, 0 );
+			}
+			return Instant.parse( utcDateTime );
 		}
 		catch( final DateTimeParseException e ) {
 			throw new IllegalArgumentException(
-					"Departure time must use HH:mm format", e );
+					"Departure time must use ISO-8601 UTC format, "
+							+ "for example 2026-12-02T06:45:00Z",
+					e );
 		}
 	}
 	public int getPriority( final Notam notam )
 	{
-		return getPriority( notam, departureTime );
+		return getPriority( notam, departureTimeUtc );
 	}
 
 	@Override
@@ -102,11 +119,11 @@ public class KeywordNotamPrioritizer implements NotamPrioritizer
 		if( notams == null || notams.isEmpty() ) {
 			return notams;
 		}
-		return prioritize( notams, departureTime );
+		return prioritize( notams, departureTimeUtc );
 	}
 
 	public List<Notam> prioritize( final List<Notam> notams,
-			final LocalTime departureTime )
+			final Instant departureTimeUtc )
 	{
 		if( notams == null || notams.isEmpty() ) {
 			return notams;
@@ -121,7 +138,7 @@ public class KeywordNotamPrioritizer implements NotamPrioritizer
 				priority = 2;
 			}
 			priority = timeAdjustedPriority(
-					notam, priority, departureTime );
+					notam, priority, departureTimeUtc );
 			priorities.put( notam, priority );
 		}
 
@@ -131,41 +148,50 @@ public class KeywordNotamPrioritizer implements NotamPrioritizer
 	}
 
 	public List<Notam> prioritize( final List<Notam> notams,
-			final String departureTime )
+			final String departureTimeUtc )
 	{
-		return prioritize( notams, parseDepartureTime( departureTime ) );
+		return prioritize(
+				notams, parseDepartureTimeUtc( departureTimeUtc ) );
 	}
 
 	public int getPriority( final Notam notam,
-			final LocalTime departureTime )
+			final Instant departureTimeUtc )
 	{
 		final int priority = keywordPriority( notam, flightType );
 		return timeAdjustedPriority(
 				notam,
 				priority == NO_KEYWORD ? 2 : priority,
-				departureTime );
+				departureTimeUtc );
 	}
 
 	public int getPriority( final Notam notam,
-			final String departureTime )
+			final String departureTimeUtc )
 	{
-		return getPriority( notam, parseDepartureTime( departureTime ) );
+		return getPriority(
+				notam, parseDepartureTimeUtc( departureTimeUtc ) );
 	}
 
-	// From 6pm to 6am, certain notams will be more important based on visibility
-	public static boolean isNightTime( final LocalTime time )
+	public static boolean isNightTime( final Instant timeUtc )
 	{
-		if( time == null ) {
+		if( timeUtc == null ) {
 			return false;
 		}
-		return !time.isBefore( NIGHT_START ) || time.isBefore( NIGHT_END );
+
+		return CONTIGUOUS_US_ZONES.stream().anyMatch( zone ->
+				isNightTime( timeUtc.atZone( zone ).toLocalTime() ) );
+	}
+
+	private static boolean isNightTime( final LocalTime localTime )
+	{
+		return !localTime.isBefore( NIGHT_START )
+				|| localTime.isBefore( NIGHT_END );
 	}
 
 	// Nighttime priorities depend on visibility and navigation needs.
 	private int timeAdjustedPriority( final Notam notam,
-			final int basePriority, final LocalTime departureTime )
+			final int basePriority, final Instant departureTimeUtc )
 	{
-		if( !isNightTime( departureTime ) || notam == null
+		if( !isNightTime( departureTimeUtc ) || notam == null
 				|| notam.notamText() == null ) {
 			return basePriority;
 		}

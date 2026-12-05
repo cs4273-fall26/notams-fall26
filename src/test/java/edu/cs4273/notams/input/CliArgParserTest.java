@@ -199,11 +199,12 @@ public class CliArgParserTest
 		final String[] args = {
 			"--departure", "KOKC",
 			"--destination", "KDEN",
-			"--departure-time", "23:15",
+			"--departure-time", "2026-12-02T06:45:00Z",
 			"--flight-type", "vfr"
 		};
 
-		assertEquals( "23:15", CliArgParser.parseDepartureTime( args ) );
+		assertEquals( "2026-12-02T06:45:00Z",
+				CliArgParser.parseDepartureTime( args ) );
 		assertEquals( "vfr", CliArgParser.parse( args ).getRight() );
 	}
 
