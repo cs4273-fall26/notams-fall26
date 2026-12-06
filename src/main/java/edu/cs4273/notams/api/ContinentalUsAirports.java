@@ -8,13 +8,19 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 final class ContinentalUsAirports
 {
-	private static final String RESOURCE = "/continental-us-airports.txt";
-	private static final Set<String> IDENTIFIERS = load();
+	private static final Set<String> IDENTIFIERS = Set.copyOf(
+			load( "/continental-us-airports.txt" ) );
+	private static final Map<String, String> IATA_TO_FAA =
+			load( "/iata-to-faa.txt" ).stream().map( line -> line.split( " " ) )
+					.collect( Collectors.toUnmodifiableMap(
+							codes -> codes[0], codes -> codes[1] ) );
 
 	private ContinentalUsAirports()
 	{
@@ -23,6 +29,12 @@ final class ContinentalUsAirports
 	static boolean contains( final String identifier )
 	{
 		return IDENTIFIERS.contains( identifier );
+	}
+
+	// The FAA or ICAO code for an airline (IATA) code, such as SEZ for SDX
+	static Optional<String> fromIata( final String iataCode )
+	{
+		return Optional.ofNullable( IATA_TO_FAA.get( iataCode ) );
 	}
 
 	// Shows the closest matches to the input identifier
@@ -100,18 +112,18 @@ final class ContinentalUsAirports
 	{
 	}
 
-	private static Set<String> load()
+	private static List<String> load( final String resource )
 	{
 		try (InputStream stream = ContinentalUsAirports.class.getResourceAsStream(
-				RESOURCE )) {
+				resource )) {
 			if( stream == null ) {
 				throw new IllegalStateException(
-						"Missing resource " + RESOURCE );
+						"Missing resource " + resource );
 			}
 			final BufferedReader reader = new BufferedReader(
 					new InputStreamReader( stream, StandardCharsets.UTF_8 ) );
 			return reader.lines().filter( line -> !line.startsWith( "#" ) )
-					.collect( Collectors.toUnmodifiableSet() );
+					.toList();
 		}
 		catch( final IOException e ) {
 			throw new UncheckedIOException( e );
