@@ -868,3 +868,4 @@ FodyWeavers.xsd
 
 # Program output
 *.txt
+!src/main/resources/*.txt

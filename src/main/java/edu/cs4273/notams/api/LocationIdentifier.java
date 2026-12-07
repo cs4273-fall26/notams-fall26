@@ -28,13 +28,18 @@ public record LocationIdentifier(String locationValue)
 					normalized );
 		}
 
-		if( !ContinentalUsAirports.contains( normalized ) ) {
+		// An FAA code wins over an airline code that happens to match it
+		final String identifier = ContinentalUsAirports.contains( normalized )
+				? normalized
+				: ContinentalUsAirports.fromIata( normalized ).orElse( normalized );
+
+		if( !ContinentalUsAirports.contains( identifier ) ) {
 			throw invalidCodeMessage( "Airport code " + normalized
 					+ " was not found in the supported airport list for the "
 					+ "contiguous US.", normalized );
 		}
 
-		this.locationValue = normalized;
+		this.locationValue = identifier;
 	}
 
 	public String returnLocationValue()
