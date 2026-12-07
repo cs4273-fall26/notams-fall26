@@ -10,14 +10,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import org.apache.commons.cli.MissingArgumentException;
-import org.junit.jupiter.api.parallel.ResourceLock;
 import org.apache.commons.cli.ParseException;
 import org.apache.commons.cli.UnrecognizedOptionException;
 import org.junit.jupiter.api.Test;
 import org.apache.commons.lang3.tuple.Triple;
-import java.io.ByteArrayOutputStream;
-import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
+
 
 public class CliArgParserTest
 {
@@ -224,7 +221,6 @@ public class CliArgParserTest
 	}
 
 	@Test
-	@ResourceLock("SYSTEM_OUT")
 	public void testDepartureAndDestinationNotSwapped()
 	{
 		final String[] params = {
@@ -232,24 +228,10 @@ public class CliArgParserTest
 			"--destination", "dfw"
 		};
 
-		// Capture the console output
-		PrintStream originalOut = System.out;
-		ByteArrayOutputStream output = new ByteArrayOutputStream();
+		final Triple<String, String, String> parsed =
+				CliArgParser.parse( params );
 
-		try {
-			System.setOut(new PrintStream(output, true, StandardCharsets.UTF_8));
-
-			CliArgParser.main(params);
-
-			String consoleOutput = output.toString(StandardCharsets.UTF_8);
-
-			// Check that the correct airport codes were recorded
-			assertTrue(consoleOutput.contains("Departure code: okc"));
-			assertTrue(consoleOutput.contains("Destination code: dfw"));
-		}
-		finally {
-			// Restore the original console output
-			System.setOut(originalOut);
-		}
+		assertEquals( "okc", parsed.getLeft() );
+		assertEquals( "dfw", parsed.getMiddle() );
 	}
 }
