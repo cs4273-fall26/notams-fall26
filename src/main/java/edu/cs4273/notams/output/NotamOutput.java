@@ -1,5 +1,8 @@
 package edu.cs4273.notams.output;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.function.ToIntFunction;
 
@@ -10,6 +13,10 @@ import edu.cs4273.notams.objects.Notam;
 
 public class NotamOutput
 {
+	private static final DateTimeFormatter NOTAM_TIME_FORMAT =
+			DateTimeFormatter.ofPattern( "yyMMddHHmm" )
+					.withZone( ZoneOffset.UTC );
+
 	private static final Logger LOGGER = LoggerFactory.getLogger(
 			NotamOutput.class );
 
@@ -54,10 +61,9 @@ public class NotamOutput
 		final String location = n.location().trim();
 		final String text = n.notamText().trim().replaceAll( "\\s+", " " );
 		final String startTime = n.startTime().trim();
-		final String endTime = n.endTime().trim();
-		final String validity = startTime.isEmpty() && endTime.isEmpty()
+		final String validity = startTime.isEmpty()
 				? ""
-				: startTime + "-" + endTime;
+				: formatStartTime( startTime ) + "-PERM";
 		final String line = String.join( " ",
 				"!" + location, location, text, validity ).trim();
 
@@ -68,6 +74,16 @@ public class NotamOutput
 		// Priority determines the color applied to the line
 		final int priority = priorityLookup.applyAsInt( n );
 		return NotamColor.apply( line, priority );
+	}
+
+	private static String formatStartTime( final String startTime )
+	{
+		if( startTime.matches( "\\d{10}" ) ) {
+			return startTime;
+		}
+
+		return NOTAM_TIME_FORMAT.format(
+				OffsetDateTime.parse( startTime ).toInstant() );
 	}
 
 
