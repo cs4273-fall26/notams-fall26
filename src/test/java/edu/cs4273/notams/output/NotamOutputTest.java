@@ -1,5 +1,7 @@
 package edu.cs4273.notams.output;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import edu.cs4273.notams.objects.Notam;
@@ -116,5 +118,21 @@ public class NotamOutputTest
 		assertEquals( "!OUN OUN RWY 18 CLSD DUE TO WORK",
 				new NotamOutput( prioritizer::getPriority, false )
 						.formatLine( noTimeNotam ) );
+	}
+
+	// Tests similar NOTAMs are shown under one header
+	@Test
+	public void testSimilarNotamsShareOneMessage()
+	{
+		final Notam first = new Notam( "1", "RWY 17L/35R CLSD", "KOKC", "", "" );
+		final Notam second = new Notam( "2", "RWY 13/31 CLSD", "KOKC", "", "" );
+		final String nl = System.lineSeparator();
+
+		assertEquals(
+				"!KOKC KOKC RWY CLSD (2 NOTAMs)" + nl
+						+ "  !KOKC KOKC RWY 17L/35R CLSD" + nl
+						+ "  !KOKC KOKC RWY 13/31 CLSD",
+				new NotamOutput( prioritizer::getPriority, false )
+						.formatGroup( List.of( first, second ) ) );
 	}
 }

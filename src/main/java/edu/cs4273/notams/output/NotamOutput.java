@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import edu.cs4273.notams.objects.Notam;
+import edu.cs4273.notams.processing.NotamGrouper;
 
 public class NotamOutput
 {
@@ -49,9 +50,33 @@ public class NotamOutput
 			return;
 		}
 
-		for( Notam n : notams ) {
-			LOGGER.info( "{}", formatLine( n ) );
+		for( List<Notam> group : NotamGrouper.group( notams ) ) {
+			LOGGER.info( "{}", formatGroup( group ) );
 		}
+	}
+
+	// Similar NOTAMs are shown as one message with a header line
+	String formatGroup( final List<Notam> group )
+	{
+		if( group.size() == 1 ) {
+			return formatLine( group.get( 0 ) );
+		}
+
+		final Notam first = group.get( 0 );
+		final String location = first.location().trim();
+		String header = "!" + location + " " + location + " "
+				+ NotamGrouper.getLabel( first )
+				+ " (" + group.size() + " NOTAMs)";
+		if( useColor ) {
+			header = NotamColor.apply( header,
+					priorityLookup.applyAsInt( first ) );
+		}
+
+		String result = header;
+		for( Notam n : group ) {
+			result += System.lineSeparator() + "  " + formatLine( n );
+		}
+		return result;
 	}
 
 	// Formats a single notam as a one line string
@@ -90,8 +115,8 @@ public class NotamOutput
 	public String renderToString( final List<Notam> notams )
 	{
 		final StringBuilder sb = new StringBuilder();
-		for( Notam n : notams ) {
-			sb.append( formatLine( n ) ).append( System.lineSeparator() );
+		for( List<Notam> group : NotamGrouper.group( notams ) ) {
+			sb.append( formatGroup( group ) ).append( System.lineSeparator() );
 			sb.append( System.lineSeparator() );
 		}
 		return sb.toString();
