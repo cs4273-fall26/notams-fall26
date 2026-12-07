@@ -13,10 +13,10 @@ import edu.cs4273.notams.api.NmsApiAccess;
 import edu.cs4273.notams.api.NmsConfiguration;
 import edu.cs4273.notams.input.CliArgParser;
 import edu.cs4273.notams.objects.Notam;
+import edu.cs4273.notams.output.FileOutput;
 import edu.cs4273.notams.output.NotamOutput;
 import edu.cs4273.notams.prioritization.KeywordNotamPrioritizer;
 import edu.cs4273.notams.processing.NotamFilter;
-import edu.cs4273.notams.processing.NotamReportWriter;
 import edu.cs4273.notams.processing.RouteNotamFetcher;
 import edu.cs4273.notams.input.AirportCodeResolver;
 
@@ -60,7 +60,7 @@ public class EndToEndRunner
 		final NotamOutput fileOutput = new NotamOutput(
 				prioritizer::getPriority, false );
 
-		new NotamReportWriter( fileOutput ).save(
+		new FileOutput( fileOutput ).save(
 				departure.locationValue(),
 				destination.locationValue(),
 				prioritizedList );

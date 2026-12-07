@@ -115,6 +115,9 @@ public class NotamOutput
 	public String renderToString( final List<Notam> notams )
 	{
 		final StringBuilder sb = new StringBuilder();
+		if( notams == null || notams.isEmpty() ) {
+			return sb.toString();
+		}
 		for( List<Notam> group : NotamGrouper.group( notams ) ) {
 			sb.append( formatGroup( group ) ).append( System.lineSeparator() );
 			sb.append( System.lineSeparator() );
