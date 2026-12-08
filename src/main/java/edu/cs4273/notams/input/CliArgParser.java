@@ -151,10 +151,7 @@ public class CliArgParser
 		String departureCode = cmdLine.getOptionValue( departureOption );
 		String destinationCode = cmdLine.getOptionValue( destinationOption );
 
-		LOGGER.info( "Departure code: {}", departureCode );
-		LOGGER.info( "Destination code: {}", destinationCode );
 		String flightType = cmdLine.getOptionValue( flightTypeOption );
-		LOGGER.info( "Flight type: {}", flightType );
 		return Triple.of( departureCode, destinationCode, flightType );
 	}
 }
